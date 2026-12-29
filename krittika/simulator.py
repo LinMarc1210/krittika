@@ -30,6 +30,9 @@ class Simulator:
         self.overall_utils_report_grid = []
         self.mapping_eff_report_grid = []
         self.cycles_report_avg_items = []
+        # Per-layer critical-path latency: cores run in parallel, so the
+        # layer finishes when the slowest core finishes.
+        self.cycles_report_max_items = []
         self.cycles_report_ready = False        
         self.bandwidth_report_avg_items = []
         self.bandwidth_report_ready = False
@@ -173,6 +176,7 @@ class Simulator:
                 self.cycles_report_avg_items += [statistics.mean(overall_util_list)]
                 self.cycles_report_avg_items += [statistics.mean(mapping_eff_list)]
                 self.cycles_report_avg_items += [statistics.mean(compute_util_list)]
+                self.cycles_report_max_items += [max(total_cycles_list)]
 
         self.cycles_report_ready = True
 
@@ -256,8 +260,9 @@ class Simulator:
         assert self.cycles_report_ready
         compute_report_name = self.top_path + 'traces' + '/COMPUTE_REPORT.csv'
         compute_report = open(compute_report_name, 'w+')
-        header = 'LayerID, Total Cycles, Stall Cycles, Overall Util %, Mapping Efficiency %, Compute Util %,\n'
-        columns = header.count(',') - 1
+        header = 'LayerID, Total Cycles, Stall Cycles, Overall Util %, Mapping Efficiency %, Compute Util %, ' \
+                 'Max Total Cycles,\n'
+        columns = 5  # number of averaged items stored per layer
         compute_report.write(header)
 
         for lid in range(self.workload_obj.get_num_layers()):
@@ -265,6 +270,7 @@ class Simulator:
             if (layer_params[0] in ['conv', 'gemm', 'activation']):
                 log = str(lid) +', '
                 log += ', '.join([str(x) for x in self.cycles_report_avg_items[lid * columns:lid * columns + 5]])
+                log += ', ' + str(self.cycles_report_max_items[lid])
                 log += ',\n'
                 compute_report.write(log)
 
